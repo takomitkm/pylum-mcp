@@ -1,0 +1,65 @@
+# pylum-mcp —— dsh 挂载配置（**已备好，暂未应用**）
+#
+# 为什么单独一个文件：magpie 的 Library 会把 stdio MCP 物化成"裸解释器命令"
+# （command: "python" / "node"），而 dsh 的 stdio 子进程环境被清洗过，裸名解析不到
+# → 进程 exit 1（这就是 firefox-devtools 被 magpie 冲坏的同一根因，
+#    cf. yetone/magpie#5201 / #5776）。所以本服务**手写**进 dsh profile，
+# 不走 magpie Library。
+#
+# 应用到 dsh 之前请先确认：`D:\yzd\pylum-mcp\smoke_raw.py` 在校机上跑出 SMOKE_OK。
+
+## 方案 A（推荐，笔记本 dsh 经 ssh stdio 驱动校机）
+## 把下面这段插进 ~/.dsh/profiles/<当前 profile>/cordis.patch.yml 的 insert 列表：
+#
+# - insert:
+#     - id: pylum-mcp
+#       name: "@deepseek-ai/dsh-mcp-client"
+#       config:
+#         serverName: pylum-mcp
+#         transport: stdio
+#         command: 'C:\WINDOWS\System32\OpenSSH\ssh.exe'
+#         args:
+#           - '-T'
+#           - 'school-guest'
+#           - 'D:/yzd/miniconda3/envs/lumerical-lab/python.exe'
+#           - 'D:/yzd/pylum-mcp/server.py'
+#         toolCallTimeoutMs: 900000
+#         failOnStartupError: false
+#
+# 说明：
+#   - `-T` 不分配 pty，stdout 是纯 JSON-RPC，日志全走 stderr（同 lumerical-lab 的 stdio 配置）。
+#   - 单次仿真可能跑几分钟，toolCallTimeoutMs 给到 15 分钟；`pylum_run` 内部等待不受此限，
+#     但**客户端**会在超时后认为失败 —— 长跑建议 `pylum_run` 后改用 `pylum_get_status` 轮询。
+
+## 方案 B（校机本机 dsh 直连，不需要 ssh）
+#
+# - insert:
+#     - id: pylum-mcp
+#       name: "@deepseek-ai/dsh-mcp-client"
+#       config:
+#         serverName: pylum-mcp
+#         transport: stdio
+#         command: 'D:\yzd\miniconda3\envs\lumerical-lab\python.exe'
+#         args: ['D:\yzd\pylum-mcp\server.py']
+#         env:
+#           LUMERICAL_HOME: 'C:\Program Files\Lumerical\v241'
+#         toolCallTimeoutMs: 900000
+#         failOnStartupError: false
+
+## 应用后自检（在 dsh 里应出现 mcp__pylum-mcp__* 工具）
+#   1) pylum_detect                    → success=true, build_number=8.31.3633,
+#                                        licenseversion=2024.0104
+#   2) pylum_check_commands(code="mm = median([1,2,4]); myfn = function(x){return x;};")
+#                                      → counts.absent_on_build >= 2
+#   3) pylum_open_session              → session_id=lum_1
+#   4) pylum_eval(code="r = 6*7;")     → success=true, assert_results=[]
+#   5) pylum_getv(name="r")            → value=42
+#   6) pylum_close_session             → success=true
+#
+# 若 3→4 之间挂死，说明"单所有者线程"那层被改坏了（见 README「关键实现坑」）。
+
+## 已知与 lumerical-lab（100 工具版）的分工
+#   - lumerical-lab：常驻 http，工具面大（100 个），适合探索/建模型/查文档。
+#   - pylum-mcp   ：stdio 随用随起，14 个精炼工具，**强制 getassertresults 反馈**，
+#                   并带 build 白名单校验 —— 适合"写脚本 → 验证 → 跑"的闭环。
+#   两者可同时挂；同名能力重复不冲突（serverName 不同）。

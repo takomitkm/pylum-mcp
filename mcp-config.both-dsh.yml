@@ -1,0 +1,38 @@
+﻿# pylum-mcp + 官方 ansys-lumerical-mcp 的 dsh 挂载片段（经 SSH 驱动校机）
+#
+# 锚点：统一用 school-guest-pc2（本地 13401 常断，pc2 经 102 一直通）。
+# 手写进 cordis.patch.yml，不走 magpie Library（避免裸解释器名覆盖，cf. magpie#5201/#5776）。
+# 两份都不设 env：pylum 有硬编码 fallback，官方的 autodiscovery 已在校机实测找到 v241。
+
+# ---- pylum-mcp（14 工具，build 校验 + getassertresults）----
+- insert:
+    - id: pylum-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: pylum-mcp
+        transport: stdio
+        command: 'C:\WINDOWS\System32\OpenSSH\ssh.exe'
+        args:
+          - '-T'
+          - 'school-guest-pc2'
+          - 'D:/yzd/miniconda3/envs/lumerical-lab/python.exe'
+          - 'D:/yzd/pylum-mcp/server.py'
+        toolCallTimeoutMs: 900000
+        failOnStartupError: false
+
+# ---- 官方 ansys-lumerical-mcp（6 工具，子进程 + restart_session）----
+# hide 由 open_session 的 hide 参数控制；若要在进程级隐藏 GUI，
+# 先把 run_official_mcp.ps1 传到校机 D:\yzd\pylum-mcp\ 并把 args 换成那条 .ps1。
+- insert:
+    - id: ansys-lumerical-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: ansys-lumerical-mcp
+        transport: stdio
+        command: 'C:\WINDOWS\System32\OpenSSH\ssh.exe'
+        args:
+          - '-T'
+          - 'school-guest-pc2'
+          - 'D:/yzd/miniconda3/envs/py312/Scripts/ansys-lumerical-mcp.exe'
+        toolCallTimeoutMs: 900000
+        failOnStartupError: false

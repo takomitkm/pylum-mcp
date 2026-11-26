@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# generated data / local config copies (original paths in UPSTREAM.md)
+*.local.yml
+*.bak-*
+
+# OS
+.DS_Store
+Thumbs.db
