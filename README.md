@@ -24,7 +24,7 @@ agent ──stdio──▶ pylum-mcp（校机，随用随起）
 - **不封装 `add*` 家族**：agent 用 `pylum_eval` 直发 v241 原生命令，省 30 个工具。
 - **每次 eval 自动跟一次 `getassertresults`**，把会话错误缓冲附加到返回值。
 
-## 工具（14 个）
+## 工具（17 个）
 
 | 工具 | 作用 |
 |---|---|
@@ -38,6 +38,9 @@ agent ──stdio──▶ pylum-mcp（校机，随用随起）
 | `pylum_save` / `pylum_load` | 存/读 `.fsp` |
 | `pylum_getdata` / `pylum_getresult` | 读监视器/分析组数据 |
 | `pylum_check_commands` | 静态查命令：`present`(606 符号) / `grammar` / `absent_on_build` / `unknown` |
+| `pylum_verify_code` | 强化静态护栏（新增）：`compile()` 语法检查 + 方法调用/`eval("...")` 命令抽取 + difflib 拼写建议 + Purcell 方法学提示；不执行代码 |
+| `pylum_guidance` | 自写 v241 工作流指导（新增）：8 主题，空参数列主题；文本原创，见 `lab-migration/GUIDANCE_MIGRATION.md` |
+| `pylum_doc_lookup` | 单命令文档查询（新增）：**运行时**从用户自己的 Lumerical 安装读 `docs.json`（665 命令），不打包 Ansys 文档 |
 
 ## 这个 build 的硬事实（agent 必读，会写错的地方）
 

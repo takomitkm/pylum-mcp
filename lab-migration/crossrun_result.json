@@ -1,0 +1,29 @@
+{
+ "new_path": {
+  "objects": {
+   "r1": true,
+   "src1": true,
+   "mon1": true
+  },
+  "x_span": 2e-06,
+  "y_span": 1e-06
+ },
+ "old_path": {
+  "objects": {
+   "r1": true,
+   "src1": true,
+   "mon1": true
+  },
+  "x_span": 2e-06,
+  "y_span": 1e-06
+ },
+ "checks": {
+  "all_objects_created_both_paths": true,
+  "object_set_match": true,
+  "x_span_match": true,
+  "y_span_match": true,
+  "values_correct": true
+ },
+ "all_match": true,
+ "note": "getobjectlist() returns only ['::model::'] on v241; object existence proven by select()"
+}

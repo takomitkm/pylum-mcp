@@ -19,14 +19,15 @@ Design constraints (advisory §3/§4):
     never as absent (doc gaps != capability gaps).
 """
 import json
-import os
-import sys
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
 from lum_session import LumSession
 from whitelist_check import check_commands
+from verify_enhanced import verify_code
+from guidance_v241 import TOPICS as GUIDANCE_TOPICS, get_guidance
+from doc_lookup import doc_lookup
 
 _SERVER_INSTRUCTIONS = """\
 pylum-mcp: driver layer for Lumerical v241 (2024 R1) on the school machine.
@@ -206,6 +207,48 @@ def pylum_check_commands(code: str) -> dict:
     except Exception as e:  # noqa: BLE001
         return {"success": False, "error": "whitelist unavailable: %s" % e}
     return check_commands(code, wl)
+
+
+@mcp.tool()
+def pylum_verify_code(code: str) -> dict:
+    """Static guard-rail: check LSF/Python code BEFORE running it (never executes).
+
+    Adds to pylum_check_commands: Python compile() syntax check, command
+    extraction from bare calls / obj.method() / eval("...") strings, fuzzy typo
+    suggestions (difflib), and Purcell/quantum-dot methodology notes. Validates
+    against the same 606-symbol v241 snapshot. Does NOT execute the code.
+    """
+    try:
+        wl = json.loads(_whitelist_path.read_text(encoding="utf-8-sig"))
+    except Exception as e:  # noqa: BLE001
+        return {"success": False, "error": "whitelist unavailable: %s" % e}
+    r = verify_code(code, wl)
+    r["note"] = "docs.json key check is available via pylum_doc_lookup (runtime reading)"
+    return r
+
+
+@mcp.tool()
+def pylum_guidance(topic: str = "") -> dict:
+    """Self-written v241 workflow playbook. Empty topic returns the topic list.
+
+    Topics: workflow, fdtd_solver, geometry, materials, sources_monitors,
+    results_data, sweeps, purcell_qd. Text is original (v241 runtime-evidenced),
+    not copied from lumerical-lab or the official repo.
+    """
+    if not topic.strip():
+        return {"success": True, "available": sorted(GUIDANCE_TOPICS)}
+    return get_guidance(topic)
+
+
+@mcp.tool()
+def pylum_doc_lookup(command: str) -> dict:
+    """Return the v241 documentation text + link for one command.
+
+    Reads docs.json at runtime from the user's own Lumerical install
+    (LUMERICAL_HOME or a common path). Ansys documentation is NEVER bundled in
+    this repo. If no install is found, returns a clean error + hint.
+    """
+    return doc_lookup(command)
 
 
 def main() -> None:
